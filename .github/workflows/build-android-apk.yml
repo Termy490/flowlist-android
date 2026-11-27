@@ -1,68 +1,89 @@
 name: Build Signed Android 17 APK
 
 on:
-push:
-branches: [ main, master ]
-workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
 
 permissions:
-contents: write
+  contents: write
 
 jobs:
-build-apk:
-runs-on: ubuntu-latest
-steps:
-- name: Checkout repository
-uses: actions/checkout@v4
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-  - name: Setup Node.js 20
-    uses: actions/setup-node@v4
-    with:
-      node-version: 20
+      - name: Ensure project files are in repository root
+        run: |
+          if [ ! -f package.json ]; then
+            FOUND_PKG=$(find . -maxdepth 2 -name "package.json" -not -path "*/node_modules/*" | head -n 1)
+            if [ -n "$FOUND_PKG" ]; then
+              SUBDIR=$(dirname "$FOUND_PKG")
+              cp -rn "$SUBDIR"/. .
+            fi
+          fi
+          test -f package.json
 
-  - name: Setup Java 21 (Required for Capacitor 6 / Android 17)
-    uses: actions/setup-java@v4
-    with:
-      distribution: 'temurin'
-      java-version: '21'
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-  - name: Setup Android SDK
-    uses: android-actions/setup-android@v3
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
 
-  - name: Generate Persistent Signing Keystore (First Run Only)
-    run: |
-      if [ ! -f flowlist-signing.keystore ]; then
-        keytool -genkeypair -v -keystore flowlist-signing.keystore -alias flowlist -keyalg RSA -keysize 2048 -validity 10000 -storepass flowlist2026 -keypass flowlist2026 -dname "CN=FlowList, OU=Personal, O=FlowList, L=London, S=UK, C=GB"
-        git config user.name "github-actions[bot]"
-        git config user.email "github-actions[bot]@users.noreply.github.com"
-        git add flowlist-signing.keystore
-        git commit -m "chore: save persistent Android signing keystore [skip ci]" || true
-        git push || true
-      fi
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-  - name: Install Dependencies & Generate Native Android Project
-    run: |
-      npm install
-      npx cap add android
-      node scripts/configure-android.mjs
-      npx cap sync android
+      - name: Generate Persistent Signing Keystore
+        run: |
+          if [ ! -f flowlist-signing.keystore ]; then
+            keytool -genkeypair -v -keystore flowlist-signing.keystore -alias flowlist -keyalg RSA -keysize 2048 -validity 10000 -storepass flowlist2026 -keypass flowlist2026 -dname "CN=FlowList, OU=Personal, O=FlowList, L=London, S=UK, C=GB"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add flowlist-signing.keystore
+            git commit -m "chore: save persistent Android signing keystore [skip ci]" || true
+            git push || true
+          fi
 
-  - name: Compile Signed Release APK
-    working-directory: android
-    run: |
-      chmod +x gradlew
-      ./gradlew assembleRelease
-      cp app/build/outputs/apk/release/app-release.apk ../FlowList-Android.apk
+      - name: Install Dependencies and Generate Android Project
+        run: |
+          npm install
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          node scripts/configure-android.mjs
+          npx cap sync android
 
-  - name: Upload APK Artifact
-    uses: actions/upload-artifact@v4
-    with:
-      name: FlowList-Android-APK
-      path: FlowList-Android.apk
+      - name: Compile Signed Release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk ../FlowList-Android.apk
+          else
+            UNSIGNED_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+            BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+            "$BUILD_TOOLS/apksigner" sign --ks ../flowlist-signing.keystore --ks-key-alias flowlist --ks-pass pass:flowlist2026 --key-pass pass:flowlist2026 --out ../FlowList-Android.apk "$UNSIGNED_APK"
+          fi
 
-  - name: Publish Latest GitHub Release (For 1-Tap In-App Update)
-    uses: softprops/action-gh-release@v2
-    with:
-      tag_name: v1.0.${{ github.run_number }}
-      name: FlowList Android Shell v1.0.${{ github.run_number }}
-      files: FlowList-Android.apk
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlowList-Android-APK
+          path: FlowList-Android.apk
+
+      - name: Publish Latest GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: FlowList Android Shell v1.0.${{ github.run_number }}
+          files: FlowList-Android.apk
