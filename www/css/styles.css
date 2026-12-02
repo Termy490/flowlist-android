@@ -1,0 +1,167 @@
+:root {
+  --bg-main: #191919;
+  --bg-panel: #202020;
+  --bg-elevated: #262626;
+  --bg-hover: #2f2f2f;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text-main: #ededed;
+  --text-muted: #9b9b9b;
+}
+
+html.light {
+  --bg-main: #f7f7f5;
+  --bg-panel: #ffffff;
+  --bg-elevated: #f1f1ef;
+  --bg-hover: #e8e8e5;
+  --border-subtle: rgba(0, 0, 0, 0.09);
+  --border-strong: rgba(0, 0, 0, 0.18);
+  --text-main: #1f1f1f;
+  --text-muted: #6b6b6b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.28);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 128, 0.45);
+}
+
+.app-surface {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+}
+
+.app-elevated {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.week-event-block {
+  position: absolute;
+  border-radius: 10px;
+  padding: 6px 8px 18px 8px;
+  color: #ffffff;
+  cursor: grab;
+  user-select: none;
+  overflow: hidden;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  transition: box-shadow 0.12s ease, filter 0.12s ease;
+}
+.week-event-block:hover {
+  filter: brightness(1.05);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+}
+.week-event-block.dragging {
+  cursor: grabbing;
+  opacity: 0.92;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(0, 0, 0, 0.28);
+}
+.week-event-resize-handle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 8px;
+  cursor: ns-resize;
+}
+.week-event-top-resize-handle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.live-time-pill {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  background: #111827;
+  color: #f9fafb;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+#taskHoverPopup {
+  position: fixed;
+  z-index: 9500;
+  pointer-events: none;
+  max-width: 320px;
+  min-width: 210px;
+  background: var(--bg-panel);
+  color: var(--text-main);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 11px 13px;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.48);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+#taskHoverPopup.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.notes-rich-editor {
+  min-height: 92px;
+  height: 120px;
+  max-height: 460px;
+  resize: vertical;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  outline: none;
+  line-height: 1.5;
+}
+.notes-rich-editor:empty:before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.notes-rich-editor a {
+  color: #60a5fa;
+  text-decoration: underline;
+  cursor: pointer;
+}
+html.light .notes-rich-editor a {
+  color: #2563eb;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
