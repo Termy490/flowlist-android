@@ -1,11 +1,15 @@
 {
   "appId": "com.flowlist.taskmanager",
   "appName": "Task Manager",
-  "webDir": "www",
+  "webDir": "android-shell",
   "backgroundColor": "#191919",
   "server": {
     "url": "https://clinquant-tiramisu-eea23e.netlify.app",
     "cleartext": false,
+    "androidScheme": "https",
+    "allowNavigation": [
+      "clinquant-tiramisu-eea23e.netlify.app"
+    ],
     "errorPath": "index.html"
   },
   "plugins": {
